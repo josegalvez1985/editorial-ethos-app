@@ -29,7 +29,7 @@ Pedir el mensaje exacto, el status HTTP y, si se puede, la pestaña Red de DevTo
 | "Token invalido o expirado" con un login recién hecho | ORDS | Falta `ORDS.DEFINE_PARAMETER` del header en ese handler |
 | 403 al guardar en pantalla nueva | Permisos | Página sin alta en Crear páginas o sin permisos en Roles de páginas |
 | 404 en un endpoint | Despliegue backend | El `.sql` no se corrió, o un re-run de `auth.sql` viejo borró handlers |
-| 405 en una ruta nueva (`POST modulo/accion`) | Despliegue backend | El `.sql` no se corrió: ORDS la toma como `modulo/:id`, que no tiene ese método (pasó con `facilitadores/firma-foto`, 25/11/2026) |
+| 405 en una ruta nueva (`POST` o `GET modulo/accion`) | Despliegue backend | El `.sql` no se corrió: ORDS la toma como `modulo/:id`, que no tiene ese método (pasó con `POST facilitadores/firma-foto`, 25/11/2026, y con `GET facturas-facilitadores/pagos`, 30/11/2026). Confirmar con `USER_ORDS_TEMPLATES` + `USER_ORDS_HANDLERS` |
 | `Cannot read properties of undefined` al abrir una pantalla, sobre todo tras subir `CACHE_BUSTER` | Front | Se decide con `isLoading` en vez de esperar `data`: README → *Sesión y datos en el dispositivo* |
 | `[ERROR] PKG_… quedo INVALID` al correr un `.sql` | PL/SQL | `user_errors` que imprime el script; uno típico: un `BOOLEAN` dentro de un SQL |
 | Error de CORS solo en producción/APK | ORDS | Preflight `OPTIONS` del template; en dev pasa por el proxy y no se ve |
@@ -53,4 +53,8 @@ y el handler + paquete en `backend/<tabla>.sql`.
 ## 4. Entregar
 
 Causa raíz (o la más probable, marcada como tal), evidencia, corrección propuesta y quién la
-hace (frontend, backend, Jose en APEX), y cómo verificar que quedó resuelto.
+hace (frontend, backend, Jose en APEX), y cómo verificar que quedó resuelto. La corrección es
+mínima y va a la causa, no al síntoma; no se corrige antes de confirmar una hipótesis.
+
+**Si la falla es nueva, sumar su fila al mapa del paso 2** (síntoma, capa, dónde mirar y la
+fecha si sirve), para que la próxima vez se ubique enseguida.

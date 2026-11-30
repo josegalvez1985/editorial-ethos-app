@@ -22,7 +22,8 @@ Correr **en primer plano**, sin pipes que oculten la salida, y reportar el resul
 Archivos cambiados: `git diff --name-only` y `git ls-files --others --exclude-standard`.
 
 Si un comando falla, distinguir **nuevo** (en archivos que el cambio tocó) de
-**preexistente**. Nunca usar `git stash`/`git checkout` para comparar.
+**preexistente**. Nunca usar `git stash`/`git checkout` para comparar: para ver la versión
+anterior de un archivo, `git show HEAD:<archivo>`.
 
 ## Lo que NO se puede verificar desde aquí — decirlo siempre
 

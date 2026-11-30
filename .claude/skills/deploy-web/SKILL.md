@@ -22,12 +22,18 @@ Fuente de verdad: `DESPLIEGUE.md` y los comentarios de `.github/workflows/deploy
 - [ ] Los `.sql` que el front necesita ya están corridos en APEX (preguntar a Jose).
 - [ ] `CACHE_BUSTER` subido si cambió la forma de datos persistidos.
 - [ ] `CUSTOM_DOMAIN` en `deploy.yml` y `public/CNAME` dicen lo mismo (si se tocaron).
-- [ ] `git status` limpio de archivos ajenos a la tarea; nada de `.env`, `.jks`, `.apk`.
+- [ ] `git status` limpio de archivos ajenos a la tarea; nada de `.env`, `.jks`, `.apk` ni
+      `.claude/settings.local.json`.
+- [ ] Qué se va a publicar: `git log origin/main..HEAD --oneline` y `git diff origin/main --stat`.
+- [ ] `npm audit --omit=dev` como información; no actualizar nada sin aprobación.
+- [ ] Resumen para Jose (qué cambia, qué `.sql` va antes, riesgos) y preguntar explícitamente
+      **"¿Hago commit y push a main?"**. Sin un sí, no.
 
 ## Verificar que llegó
 
 1. **Antes de diagnosticar "no funciona", confirmar que el código está desplegado.**
-2. `gh run list --limit 5` y `gh run view <id>`: el run del commit esperado, en verde.
+2. `gh run list --limit 5` y `gh run watch <id>` (o `gh run view <id> --log-failed` si falló):
+   el run del commit esperado, en verde. Informar el resultado real.
 3. Abrir https://www.ethospy.online/ y forzar recarga; la caché de React Query y del
    navegador pueden mostrar lo viejo.
 4. Si el sitio responde distinto en `www` y en el github.io, revisar *El bucle de

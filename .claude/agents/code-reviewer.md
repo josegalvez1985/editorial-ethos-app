@@ -39,6 +39,6 @@ Termina con las **limitaciones de la revisión** (qué no pudiste verificar: p. 
 
 ## Límites
 
-- Solo lectura. No reescribes código ni corriges hallazgos.
+- Solo lectura: Bash solo para comandos de lectura. No reescribes código ni corriges hallazgos.
 - No apruebas por cortesía. Si no encontraste problemas reales, dilo, y di qué revisaste.
 - Prefiere pocos hallazgos ciertos a muchos especulativos; marca los dudosos como tales.

@@ -18,15 +18,16 @@ import { BotonExcel } from "@/components/boton-excel";
 import { EncabezadoReporte, FiltrosColumnas } from "@/components/columna-reporte";
 import { SelectorModal } from "@/components/selector-modal";
 import { SelectorPeriodo } from "@/components/selector-periodo";
-import { descargarExcel, type ColumnaExcel } from "@/lib/excel";
 import {
   keysFacturas,
   listarPagos,
   META_PAGOS,
   type PagoFactura,
 } from "@/lib/facturas-facilitadores";
+import { SUELDO_INICIAL } from "@/lib/intervenciones";
 import { abrirPdfEnPestana, generarPdfPagos } from "@/lib/pdf-pagos-facilitadores";
 import { otroInicial, rangoDe, rangoValido, type Periodo } from "@/lib/periodos";
+import { descargarExcelPagos } from "@/lib/planilla-pagos";
 import { useSession } from "@/lib/session";
 import { useTablaReporte, type ColumnaReporte } from "@/lib/tabla-reporte";
 
@@ -72,7 +73,15 @@ const sinCuenta = (p: PagoFactura) => !p.banco.trim() || !p.nroCuenta.trim();
  *   esta página porque trae cuentas bancarias (ver `facturas_facilitadores.sql`).
  *   Por lo mismo la consulta no se guarda en el navegador (`META_PAGOS`).
  *
- * Como todo reporte: Excel y PDF con lo filtrado (el PDF, por facilitador:
+ * - **Se genera aunque no haya facturas** (30/11/2026): quien no tiene factura
+ *   en el rango sale igual, con lo calculado (intervenciones desarrolladas ×
+ *   sueldo por intervención), sus datos bancarios y la marca "Sin factura". El
+ *   sueldo es editable (30.000 de entrada, `SUELDO_INICIAL`) y solo afecta a
+ *   esas filas; las facturas siguen con su monto. Vienen del arreglo
+ *   `sin_factura` de `GET facturas-facilitadores/pagos` (`listarPagos`).
+ *
+ * Como todo reporte: Excel y PDF con lo filtrado, en el formato de la planilla
+ * de Tesorería (30/11/2026; `lib/planilla-pagos.ts` y
  * `lib/pdf-pagos-facilitadores.ts`), orden y filtro por columna, marcos
  * verticales y la suma al pie. Un facilitador sin banco o sin número de
  * cuenta se marca en ámbar, para verlo antes de ir a pagar.
@@ -81,6 +90,7 @@ function PagosFacilitadoresPage() {
   const [periodo, setPeriodo] = useState<Periodo>("mes-anterior");
   const [otro, setOtro] = useState(otroInicial);
   const [idFac, setIdFac] = useState("");
+  const [sueldo, setSueldo] = useState(String(SUELDO_INICIAL));
   const [pagina, setPagina] = useState(0);
   const [generando, setGenerando] = useState(false);
   const { sesion } = useSession();
@@ -95,26 +105,49 @@ function PagosFacilitadoresPage() {
     meta: META_PAGOS,
   });
 
-  // Los facilitadores con facturas en el rango, con cuántas tiene cada uno.
+  const sueldoNum = Number(sueldo.replace(/\D/g, "")) || 0;
+
+  // Facturas y filas sin factura juntas, por facilitador. A las sin factura se
+  // les calcula el monto con el sueldo de la pantalla; las facturas no cambian.
+  const todas = useMemo(
+    () =>
+      (datos.data ?? [])
+        .map((p) => (p.sinFactura ? { ...p, sueldo: sueldoNum, monto: p.cantidad * sueldoNum } : p))
+        .sort((a, b) => a.facilitador.localeCompare(b.facilitador, "es")),
+    [datos.data, sueldoNum],
+  );
+
+  // Los facilitadores con facturas o intervenciones en el rango.
   const facilitadores = useMemo(() => {
-    const m = new Map<number, { valor: string; texto: string; n: number }>();
-    for (const p of datos.data ?? []) {
+    const m = new Map<number, { valor: string; texto: string; n: number; sf: number }>();
+    for (const p of todas) {
       const o = m.get(p.idFacilitador) ?? {
         valor: String(p.idFacilitador),
         texto: p.facilitador,
         n: 0,
+        sf: 0,
       };
-      o.n++;
+      if (p.sinFactura) o.sf++;
+      else o.n++;
       m.set(p.idFacilitador, o);
     }
     return [...m.values()]
       .sort((a, b) => a.texto.localeCompare(b.texto, "es"))
-      .map((o) => ({ ...o, extra: `${numero.format(o.n)} ${o.n === 1 ? "factura" : "facturas"}` }));
-  }, [datos.data]);
+      .map((o) => ({
+        valor: o.valor,
+        texto: o.texto,
+        extra: [
+          o.n ? `${numero.format(o.n)} ${o.n === 1 ? "factura" : "facturas"}` : "",
+          o.sf ? "sin factura" : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      }));
+  }, [todas]);
 
   const filtradas = useMemo(
-    () => (datos.data ?? []).filter((p) => !idFac || String(p.idFacilitador) === idFac),
-    [datos.data, idFac],
+    () => todas.filter((p) => !idFac || String(p.idFacilitador) === idFac),
+    [todas, idFac],
   );
 
   // Las columnas, en el orden de la tabla y del Excel.
@@ -124,7 +157,11 @@ function PagosFacilitadoresPage() {
       { clave: "ci", titulo: "CI", valor: (p) => p.nroCi },
       { clave: "ruc", titulo: "RUC", valor: (p) => p.ruc },
       { clave: "emisor", titulo: "Emisor", valor: (p) => p.nombreEmisor },
-      { clave: "nro", titulo: "Nro. Factura", valor: (p) => p.nroFactura },
+      {
+        clave: "nro",
+        titulo: "Nro. Factura",
+        valor: (p) => (p.sinFactura ? "Sin factura" : p.nroFactura),
+      },
       { clave: "timbrado", titulo: "Timbrado", valor: (p) => p.timbrado },
       {
         clave: "fecha",
@@ -135,7 +172,7 @@ function PagosFacilitadoresPage() {
       {
         clave: "periodo",
         titulo: "Período",
-        valor: (p) => `${dmy(p.fechaDesde)} al ${dmy(p.fechaHasta)}`,
+        valor: (p) => (p.sinFactura ? "" : `${dmy(p.fechaDesde)} al ${dmy(p.fechaHasta)}`),
         orden: (p) => p.fechaDesde,
       },
       { clave: "cantidad", titulo: "Intervenciones", valor: (p) => p.cantidad },
@@ -156,6 +193,8 @@ function PagosFacilitadoresPage() {
   const numericas = new Set(["cantidad", "sueldo", "monto"]);
 
   const vis = tabla.visibles;
+  const cuantasFacturas = vis.filter((p) => !p.sinFactura).length;
+  const cuantosSinFactura = vis.length - cuantasFacturas;
   const total = vis.reduce((s, p) => s + p.monto, 0);
   const intervenciones = vis.reduce((s, p) => s + p.cantidad, 0);
   const cuantosFac = new Set(vis.map((p) => p.idFacilitador)).size;
@@ -169,6 +208,7 @@ function PagosFacilitadoresPage() {
   const limpiar = () => {
     setPeriodo("mes-anterior");
     setIdFac("");
+    setSueldo(String(SUELDO_INICIAL));
     tabla.limpiar();
     setPagina(0);
   };
@@ -185,7 +225,9 @@ function PagosFacilitadoresPage() {
       () =>
         generarPdfPagos(vis, {
           periodo: `${dmy(desde)} al ${dmy(hasta)}`,
+          desde,
           facilitador: facilitadores.find((f) => f.valor === idFac)?.texto ?? "Todos",
+          sueldo: sueldoNum,
           conFiltrosColumna: Object.keys(tabla.filtros).length > 0,
           usuario: sesion?.nombre ?? "",
         }),
@@ -202,17 +244,14 @@ function PagosFacilitadoresPage() {
           <div>
             <h1 className="font-display text-2xl font-bold">Pagos a Facilitadores</h1>
             <p className="text-xs text-muted-foreground">
-              Las facturas emitidas en el período, con los datos bancarios para pagarlas
+              Las facturas emitidas en el período y las intervenciones de quien no facturó, con los
+              datos bancarios para pagarlas
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap justify-end gap-2">
             <BotonExcel
               onDescargar={() =>
-                descargarExcel(
-                  `pagos-facilitadores-${desde}-a-${hasta}`,
-                  columnas.map((c): ColumnaExcel<PagoFactura> => [c.titulo, c.valor]),
-                  vis,
-                )
+                descargarExcelPagos(`pagos-facilitadores-${desde}-a-${hasta}`, vis, desde)
               }
               deshabilitado={!vis.length}
             />
@@ -220,9 +259,7 @@ function PagosFacilitadoresPage() {
               type="button"
               onClick={generarPdf}
               disabled={generando || !vis.length}
-              title={
-                !vis.length ? "No hay facturas para imprimir" : "Abre el PDF en una pestaña nueva"
-              }
+              title={!vis.length ? "No hay nada para imprimir" : "Abre el PDF en una pestaña nueva"}
               className="flex shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2.5 text-sm font-semibold text-primary-foreground shadow-soft disabled:opacity-50"
             >
               {generando ? (
@@ -250,7 +287,7 @@ function PagosFacilitadoresPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <SelectorModal
               label="Facilitadores"
-              descripcion="Los que tienen facturas en el período"
+              descripcion="Los que tienen facturas o intervenciones en el período"
               value={idFac}
               onChange={(v) => {
                 setIdFac(v);
@@ -261,6 +298,18 @@ function PagosFacilitadoresPage() {
               buscador
               className="min-h-11 px-3.5 py-2 text-sm"
             />
+            <label className="block text-sm">
+              <span className="mb-1 block text-xs font-medium text-muted-foreground">
+                Sueldo por intervención (filas sin factura)
+              </span>
+              <input
+                inputMode="numeric"
+                value={sueldoNum ? numero.format(sueldoNum) : sueldo}
+                onChange={(e) => setSueldo(e.target.value.replace(/\D/g, ""))}
+                aria-label="Sueldo por intervención"
+                className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm font-semibold tabular-nums outline-none focus:border-primary/60"
+              />
+            </label>
             <div className="flex items-end">
               <button
                 type="button"
@@ -277,7 +326,11 @@ function PagosFacilitadoresPage() {
         {/* ── Totales (de lo que se ve, con los filtros de columna) ─────── */}
         {valido && datos.isSuccess && (
           <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Total titulo="Facturas" valor={numero.format(vis.length)} />
+            <Total
+              titulo="Facturas"
+              valor={numero.format(cuantasFacturas)}
+              detalle={cuantosSinFactura ? `${numero.format(cuantosSinFactura)} sin factura` : ""}
+            />
             <Total titulo="Facilitadores" valor={numero.format(cuantosFac)} />
             <Total titulo="Intervenciones" valor={numero.format(intervenciones)} />
             <Total titulo="Total a pagar" valor={numero.format(total)} destacado />
@@ -312,7 +365,7 @@ function PagosFacilitadoresPage() {
               <FiltrosColumnas tabla={tabla} />
               {!vis.length ? (
                 <p className="px-4 py-10 text-center text-sm text-muted-foreground">
-                  No hay facturas emitidas en este período.
+                  No hay facturas ni intervenciones desarrolladas en este período.
                 </p>
               ) : (
                 <>
@@ -331,7 +384,10 @@ function PagosFacilitadoresPage() {
                         {enPagina.map((p) => {
                           const falta = sinCuenta(p);
                           return (
-                            <tr key={p.id} className="hover:bg-muted/40">
+                            <tr
+                              key={p.sinFactura ? `sf-${p.idFacilitador}` : p.id}
+                              className="hover:bg-muted/40"
+                            >
                               <Td>
                                 <span className="font-medium">{p.facilitador}</span>
                               </Td>
@@ -339,12 +395,18 @@ function PagosFacilitadoresPage() {
                               <Td>{p.ruc}</Td>
                               <Td>{p.nombreEmisor}</Td>
                               <Td>
-                                <span className="font-mono">{p.nroFactura}</span>
+                                {p.sinFactura ? (
+                                  <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                                    Sin factura
+                                  </span>
+                                ) : (
+                                  <span className="font-mono">{p.nroFactura}</span>
+                                )}
                               </Td>
                               <Td>{p.timbrado}</Td>
                               <Td>{dmy(p.fechaFactura)}</Td>
                               <Td>
-                                {dmy(p.fechaDesde)} al {dmy(p.fechaHasta)}
+                                {p.sinFactura ? "" : `${dmy(p.fechaDesde)} al ${dmy(p.fechaHasta)}`}
                               </Td>
                               <Td numero>{numero.format(p.cantidad)}</Td>
                               <Td numero>{numero.format(p.sueldo)}</Td>
@@ -363,7 +425,7 @@ function PagosFacilitadoresPage() {
                                 <span className="line-clamp-2 max-w-64">{p.observacion}</span>
                               </Td>
                               <Td>
-                                {p.fotoUrl ? (
+                                {p.sinFactura ? null : p.fotoUrl ? (
                                   <a
                                     href={p.fotoUrl}
                                     target="_blank"
@@ -441,10 +503,13 @@ function Total({
   titulo,
   valor,
   destacado,
+  detalle,
 }: {
   titulo: string;
   valor: string;
   destacado?: boolean;
+  /** Una línea chica bajo el valor (por ejemplo, cuántos van sin factura). */
+  detalle?: string;
 }) {
   return (
     <div
@@ -456,6 +521,7 @@ function Total({
       <p className={`font-bold tabular-nums ${destacado ? "text-lg text-primary" : "text-base"}`}>
         {valor}
       </p>
+      {detalle && <p className="text-[11px] text-amber-800 dark:text-amber-300">{detalle}</p>}
     </div>
   );
 }

@@ -63,7 +63,11 @@ sección citada.
 ## Datos
 
 - Datos desalineados: la verificación los **cuenta e imprime** el `UPDATE`; no lo corre.
-- Nada de `DROP`/`TRUNCATE`/renombres/`DELETE` masivos sin aprobación explícita de Jose.
+- Nada de `DROP`/`TRUNCATE`/renombres/`DELETE` masivos sin aprobación explícita de Jose; si
+  se aprueban, el script de rollback va al lado.
+- **Un endpoint publicado no cambia de forma**: correr el script cambia producción en el acto
+  y el front publicado sigue con el contrato viejo. Preferir campos nuevos opcionales o una
+  ruta nueva, y coordinar el orden con el push del front.
 
 ## Al terminar
 

@@ -118,6 +118,8 @@ y devuelve un resumen; gastan de más cuando varios analizan lo mismo o todos co
 | Revisar seguridad | security-engineer + code-reviewer |
 | Preparar despliegue / build roto | devops-engineer; qa-engineer y security-engineer según riesgo |
 | Documentar | technical-writer, con lo que ya verificaron los especialistas |
+| Pedido amplio o ambiguo (no es una página de APEX) | skill `analisis-requisitos` en la sesión principal → aprobación de Jose → los agentes del plan |
+| Jose decide algo o fija una regla | skill `registrar-decision`, sin agentes |
 
 Un cambio chico y claro (un texto, un estilo, un bug evidente) lo hace la sesión principal sin
 agentes.
@@ -163,6 +165,8 @@ carga/error/vacío/éxito, accesibilidad, sin textos ni datos de ejemplo present
 | `deploy-web` | Publicación en Pages, orden con el SQL, verificar y volver atrás |
 | `documentar-cambios` | Dónde y cómo se documenta cada cambio |
 | `build-apk` | Compilar el APK |
+| `analisis-requisitos` | Pedido nuevo o ambiguo → requisitos, criterios y plan por agente |
+| `registrar-decision` | Dejar escrita una decisión de Jose y sincronizar README, agentes y skills |
 
 Integrados que complementan: `/code-review`, `/security-review`, `/simplify`,
 `frontend-design`.

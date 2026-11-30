@@ -36,7 +36,15 @@
 --                                         Las facturas EMITIDAS en el rango
 --                                         (FECHA_FACTURA) con los datos
 --                                         bancarios, el RUC y el emisor del
---                                         facilitador
+--                                         facilitador. Desde el 30/11/2026 suma
+--                                         `sin_factura`: por facilitador con
+--                                         intervenciones desarrolladas en el
+--                                         rango y ninguna factura que cuente
+--                                         (FECHA_FACTURA en el rango o periodo
+--                                         cubierto que se superpone con el),
+--                                         la cantidad (misma regla que
+--                                         intervenciones/resumen-periodo, Si)
+--                                         y sus datos bancarios
 --
 --   Las fechas 'YYYY-MM-DD'.
 --
@@ -672,6 +680,85 @@ CREATE OR REPLACE PACKAGE BODY PKG_FACTURAS_FACIL_ETHOS AS
       APEX_JSON.CLOSE_OBJECT;
     END LOOP;
     APEX_JSON.CLOSE_ARRAY;
+
+    -- SIN_FACTURA (30/11/2026): los facilitadores con intervenciones
+    -- desarrolladas en el rango y NINGUNA factura que cuente para el rango, para
+    -- que Tesoreria vea lo calculado aunque no haya facturas y no se pague dos
+    -- veces (decision de Jose, 30/11/2026). Una factura cuenta si su
+    -- FECHA_FACTURA cae en [desde, hasta + 1) (la de `data`) O si el periodo que
+    -- cubre se superpone con el rango: FECHA_DESDE <= hasta Y FECHA_HASTA >=
+    -- desde (si alguna de las dos es NULL, esa condicion no aplica).
+    -- `cantidad` usa LA MISMA REGLA que PKG_INTERVENCIONES_ETHOS.resumen_periodo
+    -- con si_no = 'Si' (backend/intervenciones.sql, CTE clases/marcas/base):
+    -- fecha_hora en [desde, hasta + 1), una marcacion por clase y dia (la ultima,
+    -- ROW_NUMBER por institucion, facilitador, turno, dia, manual, indice y hora
+    -- de inicio de la clase) y despues SI_NO = 'SI'. Si una cambia, cambiar la otra.
+    APEX_JSON.OPEN_ARRAY('sin_factura');
+    FOR s IN (
+        WITH clases AS (
+            SELECT i.id_intervencion, i.id_institucion, i.id_facilitador, i.turno,
+                   i.fecha_hora, i.manual, i.id_indice, i.si_no,
+                   CASE TRUNC(i.fecha_hora) - TRUNC(i.fecha_hora, 'IW')
+                     WHEN 0 THEN p.lunes_desde     WHEN 1 THEN p.martes_desde
+                     WHEN 2 THEN p.miercoles_desde WHEN 3 THEN p.jueves_desde
+                     WHEN 4 THEN p.viernes_desde
+                   END AS desde
+              FROM intervenciones i
+              LEFT JOIN postulaciones p ON p.id_postulacion = i.id_postulacion
+             WHERE i.fecha_hora >= l_desde
+               AND i.fecha_hora <  l_hasta + 1
+        ),
+        marcas AS (
+            SELECT c.*,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY c.id_institucion, c.id_facilitador, c.turno,
+                                    TRUNC(c.fecha_hora), c.manual, c.id_indice,
+                                    TO_CHAR(c.desde, 'HH24:MI')
+                       ORDER BY c.id_intervencion DESC) AS n
+              FROM clases c
+        ),
+        cuenta AS (
+            SELECT id_facilitador, COUNT(*) AS cantidad
+              FROM marcas
+             WHERE n = 1
+               AND UPPER(si_no) = 'SI'
+             GROUP BY id_facilitador
+        )
+        SELECT fa.id_facilitador, fa.nombre_apellido AS facilitador,
+               fa.nro_ci, fa.ruc, fa.nombre_emisor, fa.tipo_factura,
+               fa.telefono, fa.email, k.cantidad,
+               fa.nombre_banco, fa.sucursal_banco, fa.titular_banco,
+               fa.nro_ci_titular_banco, fa.tipo_cuenta, fa.nro_cuenta
+          FROM cuenta k
+          JOIN facilitadores fa ON fa.id_facilitador = k.id_facilitador
+         WHERE NOT EXISTS (SELECT 1 FROM facturas_facilitadores f
+                            WHERE f.id_facilitador = k.id_facilitador
+                              AND ((f.fecha_factura >= l_desde
+                                    AND f.fecha_factura < l_hasta + 1)
+                                   OR (f.fecha_desde IS NOT NULL
+                                       AND f.fecha_hasta IS NOT NULL
+                                       AND f.fecha_desde <= l_hasta
+                                       AND f.fecha_hasta >= l_desde)))
+         ORDER BY UPPER(fa.nombre_apellido), fa.id_facilitador) LOOP
+      APEX_JSON.OPEN_OBJECT;
+      APEX_JSON.WRITE('id_facilitador',       s.id_facilitador);
+      APEX_JSON.WRITE('facilitador',          s.facilitador);
+      APEX_JSON.WRITE('nro_ci',               s.nro_ci);
+      APEX_JSON.WRITE('ruc',                  s.ruc);
+      APEX_JSON.WRITE('nombre_emisor',        s.nombre_emisor);
+      APEX_JSON.WRITE('tipo_factura',         s.tipo_factura);
+      APEX_JSON.WRITE('telefono',             s.telefono);
+      APEX_JSON.WRITE('email',                s.email);
+      APEX_JSON.WRITE('cantidad',             s.cantidad);
+      APEX_JSON.WRITE('nombre_banco',         s.nombre_banco);
+      APEX_JSON.WRITE('sucursal_banco',       s.sucursal_banco);
+      APEX_JSON.WRITE('titular_banco',        s.titular_banco);
+      APEX_JSON.WRITE('nro_ci_titular_banco', s.nro_ci_titular_banco);
+      APEX_JSON.WRITE('tipo_cuenta',          s.tipo_cuenta);
+      APEX_JSON.WRITE('nro_cuenta',           s.nro_cuenta);
+      APEX_JSON.CLOSE_OBJECT;
+    END LOOP;
+    APEX_JSON.CLOSE_ARRAY;
     APEX_JSON.CLOSE_OBJECT;
   EXCEPTION
     WHEN OTHERS THEN
@@ -1127,7 +1214,7 @@ BEGIN
   DBMS_OUTPUT.PUT_LINE('       PUT    facturas-facilitadores/:id');
   DBMS_OUTPUT.PUT_LINE('       DELETE facturas-facilitadores/:id');
   DBMS_OUTPUT.PUT_LINE('       POST   facturas-facilitadores/firma-foto');
-  DBMS_OUTPUT.PUT_LINE('       GET    facturas-facilitadores/pagos?desde=&hasta=');
+  DBMS_OUTPUT.PUT_LINE('       GET    facturas-facilitadores/pagos?desde=&hasta=  (data + sin_factura)');
 
   BEGIN
     IF PKG_CLOUDINARY_ETHOS.falta IS NULL THEN

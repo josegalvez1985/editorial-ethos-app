@@ -270,6 +270,12 @@ export type PagoFactura = {
   ciTitular: string;
   tipoCuenta: string;
   nroCuenta: string;
+  /**
+   * Fila de quien NO tiene factura en el rango (30/11/2026): trae solo la
+   * cantidad de intervenciones desarrolladas; `sueldo` y `monto` vienen en 0 y
+   * los calcula la pantalla con el sueldo que se escribe. `id` es 0.
+   */
+  sinFactura: boolean;
 };
 
 /**
@@ -281,8 +287,41 @@ export async function listarPagos(desde: string, hasta: string): Promise<PagoFac
   const q = new URLSearchParams({ desde, hasta });
   const r = (await authFetch(`facturas-facilitadores/pagos?${q}`)) as {
     data?: Record<string, unknown>[];
+    /** Puede faltar si el `.sql` todavía no se corrió: se trata como []. */
+    sin_factura?: Record<string, unknown>[];
   };
-  return (r.data ?? []).map((x) => ({
+  const bancarios = (x: Record<string, unknown>) => ({
+    banco: s(x.nombre_banco),
+    sucursalBanco: s(x.sucursal_banco),
+    titular: s(x.titular_banco),
+    ciTitular: s(x.nro_ci_titular_banco),
+    tipoCuenta: s(x.tipo_cuenta),
+    nroCuenta: s(x.nro_cuenta),
+  });
+  const sinFactura = (r.sin_factura ?? []).map((x): PagoFactura => ({
+    id: 0,
+    idFacilitador: n(x.id_facilitador),
+    facilitador: s(x.facilitador),
+    nroCi: s(x.nro_ci),
+    ruc: s(x.ruc),
+    nombreEmisor: s(x.nombre_emisor),
+    tipoFactura: s(x.tipo_factura),
+    telefono: s(x.telefono),
+    email: s(x.email),
+    nroFactura: "",
+    timbrado: "",
+    fechaFactura: "",
+    fechaDesde: "",
+    fechaHasta: "",
+    cantidad: n(x.cantidad),
+    sueldo: 0,
+    monto: 0,
+    observacion: "",
+    fotoUrl: "",
+    ...bancarios(x),
+    sinFactura: true,
+  }));
+  const conFactura = (r.data ?? []).map((x): PagoFactura => ({
     id: n(x.id_factura),
     idFacilitador: n(x.id_facilitador),
     facilitador: s(x.facilitador),
@@ -302,11 +341,8 @@ export async function listarPagos(desde: string, hasta: string): Promise<PagoFac
     monto: n(x.monto),
     observacion: s(x.observacion),
     fotoUrl: s(x.foto_url),
-    banco: s(x.nombre_banco),
-    sucursalBanco: s(x.sucursal_banco),
-    titular: s(x.titular_banco),
-    ciTitular: s(x.nro_ci_titular_banco),
-    tipoCuenta: s(x.tipo_cuenta),
-    nroCuenta: s(x.nro_cuenta),
+    ...bancarios(x),
+    sinFactura: false,
   }));
+  return [...conFactura, ...sinFactura];
 }

@@ -1548,6 +1548,8 @@ CREATE OR REPLACE PACKAGE BODY PKG_INTERVENCIONES_ETHOS AS
             -- dos NULL son iguales, y con `a.manual = i.manual` una intervencion
             -- sin manual o sin indice no coincidia ni consigo misma y no salia.
             -- Sin filtrar SI_NO aca: la ultima de la clase decide, como antes.
+            -- La misma regla de conteo esta copiada en PKG_FACTURAS_FACIL_ETHOS.pagos
+            -- (sin_factura) de facturas_facilitadores.sql: si cambia una, cambiar la otra.
             SELECT c.*,
                    ROW_NUMBER() OVER (
                        PARTITION BY c.id_institucion, c.id_facilitador, c.turno,

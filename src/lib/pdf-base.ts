@@ -111,6 +111,8 @@ export type Cabecera = {
   /** "Consulta de detalle · Casa Central". */
   subtitulo: string;
   usuario: string;
+  /** Hoja A4 apaisada (para tablas anchas). El encabezado y el pie se ajustan al ancho. */
+  apaisado?: boolean;
 };
 
 export type Reporte = {
@@ -133,7 +135,13 @@ export async function nuevoReporte(cab: Cabecera): Promise<Reporte> {
     logoDataUrl(),
   ]);
 
-  const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+  const doc = new jsPDF({
+    unit: "mm",
+    format: "a4",
+    orientation: cab.apaisado ? "landscape" : "portrait",
+  });
+  const ancho = doc.internal.pageSize.getWidth();
+  const alto = doc.internal.pageSize.getHeight();
   doc.setProperties({
     title: t(`${cab.titulo} - ${cab.subtitulo}`),
     author: t(cab.usuario),
@@ -160,21 +168,21 @@ export async function nuevoReporte(cab: Cabecera): Promise<Reporte> {
       doc.text(t(cab.subtitulo), xTitulo, 23);
 
       doc.setFontSize(8);
-      doc.text(t(`Emitido ${emitido}`), ANCHO - MARGEN, 15, { align: "right" });
-      doc.text(t(`Por ${cab.usuario}`), ANCHO - MARGEN, 20, { align: "right" });
+      doc.text(t(`Emitido ${emitido}`), ancho - MARGEN, 15, { align: "right" });
+      doc.text(t(`Por ${cab.usuario}`), ancho - MARGEN, 20, { align: "right" });
 
       // El acento rojo de la franja del logo.
       doc.setDrawColor(...ROJO);
       doc.setLineWidth(0.6);
-      doc.line(MARGEN, 30, ANCHO - MARGEN, 30);
+      doc.line(MARGEN, 30, ancho - MARGEN, 30);
 
       doc.setDrawColor(226, 229, 238);
       doc.setLineWidth(0.2);
-      doc.line(MARGEN, ALTO - 13, ANCHO - MARGEN, ALTO - 13);
+      doc.line(MARGEN, alto - 13, ancho - MARGEN, alto - 13);
       doc.setFontSize(7.5);
       doc.setTextColor(...GRIS);
-      doc.text(t(`Juventud con Valores · ${cab.titulo}`), MARGEN, ALTO - 8);
-      doc.text(`Página ${i} de ${total}`, ANCHO - MARGEN, ALTO - 8, { align: "right" });
+      doc.text(t(`Juventud con Valores · ${cab.titulo}`), MARGEN, alto - 8);
+      doc.text(`Página ${i} de ${total}`, ancho - MARGEN, alto - 8, { align: "right" });
     }
     return doc.output("blob");
   };
