@@ -1198,6 +1198,12 @@ sobre los registros. En el sitio es un botón flotante (`components/asistente.ts
 | --- | --- | --- |
 | POST | `ia/preguntar` | `{pregunta, historial: [{rol: "usuario" \| "asistente", texto}], manual, pantalla, nombre}` → `{respuesta (markdown), consultas: [{motivo, sql, filas, error}], usadas_hoy, limite}`. 503 sin clave, 429 al pasar el límite del día, 502 si la API de Claude falla |
 
+**Desactivado desde el 14/12/2026** (Jose): la clave `ACTIVO` de `IA_CONFIG` (`'S'`/`'N'`) entra
+como `'N'` y `ia/preguntar` responde **503 "El asistente está desactivado"** apenas valida la
+sesión: no valida el pedido, no cuenta cupo, no llama a la API ni guarda en `IA_CONSULTAS`.
+Correr el script de nuevo no pisa el valor. Para reactivarlo:
+`UPDATE ia_config SET valor = 'S' WHERE clave = 'ACTIVO'; COMMIT;`.
+
 **Cómo se decidió** (Jose, 15/10/2026):
 
 - **Corre en Oracle**, no en el navegador ni en un servidor aparte: la clave de la API no puede

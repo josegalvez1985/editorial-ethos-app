@@ -95,6 +95,12 @@
 -- CONFIGURACIÓN (IA_CONFIG, clave / valor)
 --------------------------------------------------------------------------------
 --
+--   ACTIVO         'S' / 'N'. DESACTIVADO desde el 14/12/2026: la entrada es 'N' y
+--                  ia/preguntar responde 503 "El asistente esta desactivado" sin
+--                  llamar a la API ni gastar cupo. Este script NO pisa el valor si
+--                  ya existe. Para reactivarlo, en SQL Commands:
+--                    UPDATE ia_config SET valor = 'S' WHERE clave = 'ACTIVO';
+--                    COMMIT;
 --   API_KEY        la clave de la API de Claude (con fijar_clave, ver arriba)
 --   WORKSPACE_ID   el workspace de la consola, solo si la clave no es de uno
 --                  (con fijar_workspace_id): va en anthropic-workspace-id
@@ -210,6 +216,7 @@ BEGIN
   -- Los valores de entrada. Los que ya están no se tocan.
   FOR c IN (SELECT 'MODELO' AS clave, 'claude-haiku-5-5' AS valor FROM dual
             UNION ALL SELECT 'ESFUERZO', 'medium' FROM dual
+            UNION ALL SELECT 'ACTIVO', 'N' FROM dual
             UNION ALL SELECT 'LIMITE_DIARIO', '60' FROM dual
             UNION ALL SELECT 'MAX_FILAS', '200' FROM dual) LOOP
     EXECUTE IMMEDIATE q'~
@@ -937,6 +944,13 @@ Cómo responder:
     -- Solo sesión: lo usa cualquiera que entró (Jose, 15/10/2026).
     IF l_usuario IS NULL THEN
       p_error(401, 'Unauthorized', 'Token invalido o expirado');
+      RETURN;
+    END IF;
+
+    -- Interruptor (14/12/2026): desactivado, no se valida, no se gasta cupo, no se
+    -- llama a la API ni se guarda en IA_CONSULTAS.
+    IF NVL(config('ACTIVO', 'N'), 'N') <> 'S' THEN
+      p_error(503, 'Service Unavailable', UNISTR('El asistente est\00e1 desactivado'));
       RETURN;
     END IF;
 
