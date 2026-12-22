@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as HomeRouteImport } from './routes/home'
+import { Route as ManualRouteImport } from './routes/manual'
 import { Route as AgendaSemanalFacilitadorIndexRouteImport } from './routes/agenda-semanal-facilitador.index'
 import { Route as AgendasIndexRouteImport } from './routes/agendas.index'
 import { Route as AniosLectivosIndexRouteImport } from './routes/anios-lectivos.index'
@@ -93,6 +94,11 @@ const AccountRoute = AccountRouteImport.update({
 const HomeRoute = HomeRouteImport.update({
   id: '/home',
   path: '/home',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ManualRoute = ManualRouteImport.update({
+  id: '/manual',
+  path: '/manual',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AgendaSemanalFacilitadorIndexRoute =
@@ -455,6 +461,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/home': typeof HomeRoute
+  '/manual': typeof ManualRoute
   '/envios-graficas/$id': typeof EnviosGraficasIdRoute
   '/envios-graficas/nuevo': typeof EnviosGraficasNuevoRoute
   '/evaluaciones/$id': typeof EvaluacionesIdRoute
@@ -527,6 +534,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/home': typeof HomeRoute
+  '/manual': typeof ManualRoute
   '/envios-graficas/$id': typeof EnviosGraficasIdRoute
   '/envios-graficas/nuevo': typeof EnviosGraficasNuevoRoute
   '/evaluaciones/$id': typeof EvaluacionesIdRoute
@@ -600,6 +608,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/home': typeof HomeRoute
+  '/manual': typeof ManualRoute
   '/envios-graficas/$id': typeof EnviosGraficasIdRoute
   '/envios-graficas/nuevo': typeof EnviosGraficasNuevoRoute
   '/evaluaciones/$id': typeof EvaluacionesIdRoute
@@ -674,6 +683,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/home'
+    | '/manual'
     | '/envios-graficas/$id'
     | '/envios-graficas/nuevo'
     | '/evaluaciones/$id'
@@ -746,6 +756,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/home'
+    | '/manual'
     | '/envios-graficas/$id'
     | '/envios-graficas/nuevo'
     | '/evaluaciones/$id'
@@ -818,6 +829,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/home'
+    | '/manual'
     | '/envios-graficas/$id'
     | '/envios-graficas/nuevo'
     | '/evaluaciones/$id'
@@ -891,6 +903,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
   HomeRoute: typeof HomeRoute
+  ManualRoute: typeof ManualRoute
   EnviosGraficasIdRoute: typeof EnviosGraficasIdRoute
   EnviosGraficasNuevoRoute: typeof EnviosGraficasNuevoRoute
   EvaluacionesIdRoute: typeof EvaluacionesIdRoute
@@ -981,6 +994,13 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof HomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/manual': {
+      id: '/manual'
+      path: '/manual'
+      fullPath: '/manual'
+      preLoaderRoute: typeof ManualRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/agenda-semanal-facilitador/': {
@@ -1459,6 +1479,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
   HomeRoute: HomeRoute,
+  ManualRoute: ManualRoute,
   EnviosGraficasIdRoute: EnviosGraficasIdRoute,
   EnviosGraficasNuevoRoute: EnviosGraficasNuevoRoute,
   EvaluacionesIdRoute: EvaluacionesIdRoute,

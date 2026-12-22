@@ -68,7 +68,7 @@ Cómo llega el navegador a Oracle depende de dónde corre el sitio:
 
 ## Módulos y menú
 
-**El menú sale de la base** desde el 08/10/2026, salvo tres partes fijas que van en el código.
+**El menú sale de la base** desde el 08/10/2026, salvo las partes fijas que van en el código.
 Así queda, de arriba abajo:
 
 | Parte | Quién la ve | De dónde sale |
@@ -77,7 +77,8 @@ Así queda, de arriba abajo:
 | Núcleo de Datos, Operaciones, Reportes y Consultas, Administrador | quien tenga `PUEDE_CONSULTAR = 'S'` en `ROLES_PAGINAS` | la tabla `MENU_PAGINAS` |
 | **Roles de páginas**, al principio de **Administrador** | quien tenga su página (la 2) con `PUEDE_CONSULTAR = 'S'` en `ROLES_PAGINAS` | el ítem, en el código; el permiso, de la base |
 | **Crear páginas**, después de Roles de páginas | **solo JOSEG** | fija, en el código y en el paquete (`administra`) |
-| **Mi cuenta** | cualquiera con sesión | fijo, en el código |
+| **Manual del usuario**, en **Sistema** (22/12/2026) | cualquiera con sesión; adentro, solo las pantallas de su menú | fijo, en el código; el texto, en `src/lib/manual-usuario.ts` |
+| **Mi cuenta**, en **Sistema** | cualquiera con sesión | fijo, en el código |
 
 Hasta el 08/10/2026 las dos de administración tenían su propio grupo, **Administración**, justo
 después de Inicio. Se juntaron con **Administrador**, el de la base: eran dos menús con casi el
@@ -119,6 +120,11 @@ Cambiar quién usa Crear páginas es cambiar la función `administra` en
    pone el sistema (el último del menú más 1) y la página queda **sin permisos**.
 4. Los permisos en **Administrador → Roles de páginas**, también los de quien la creó. Al
    crearla, el aviso trae un botón **Dar permisos** que lleva ahí.
+5. **Su entrada en el Manual del usuario** (desde el 22/12/2026): un objeto con su ruta en
+   [`src/lib/manual-usuario.ts`](src/lib/manual-usuario.ts) (para qué sirve, pasos y consejos),
+   escrito para el usuario final: sin nombres de tablas, SQL, APEX ni fechas de commit, y con
+   los botones como se ven en pantalla. Sin entrada, la pantalla no aparece en el manual. Lo
+   mismo **cuando cambia cómo se usa una pantalla** que ya está: se corrige su entrada.
 
 ### Pasar una página de APEX al sitio
 
@@ -157,7 +163,8 @@ Las reglas acordadas desde el 08/10/2026. Valen para cada página que se recrea:
      verticales en el detalle*.
 6. **Ubicación en cascada:** se elige el nivel más bajo (ciudad, barrio) y el resto se deriva en
    el backend, para que país, departamento y ciudad no se contradigan.
-7. **Documentar al terminar:** una fila en *Los módulos de hoy*, una en la tabla de scripts de
+7. **Documentar al terminar:** una fila en *Los módulos de hoy*, su entrada en el Manual del
+   usuario (ver *Sumar un módulo*, paso 5), una en la tabla de scripts de
    [`backend/README.md`](backend/README.md) y una sección ahí con sus endpoints y decisiones.
    Las trampas de Oracle y ORDS que ya aparecieron están en
    [`backend/README.md`](backend/README.md) → *Pasar una página de APEX: el backend*.
@@ -303,6 +310,7 @@ sesión. Ver [`backend/README.md`](backend/README.md) → *Menú y permisos*.
 | Administrador | **Usuarios**: las cuentas del workspace, con su estado y cuántas páginas tienen; activar y bloquear. Páginas 67 y 68 (modal) de APEX | `/usuarios` | `usuarios.sql`, `auth.sql` |
 | Administrador | **Auditoría**: qué tablas tienen bitácora y quién cambió qué | `/auditoria` | `auditoria.sql` |
 | — (botón flotante) | **Asistente con IA** — **desactivado desde el 14/12/2026** (oculto en el sitio y bloqueado en el backend con la clave `ACTIVO` de su configuración). (15/10/2026, no viene de APEX): el botón redondo con destellos de abajo a la derecha, en todas las pantallas (si tapa algo, **se arrastra** a otro lugar y ahí queda; desde el 22/10/2026), abre un chat (panel a la derecha en la computadora, que sigue abierto al navegar; hoja a pantalla completa en el celular). Se le pregunta **cómo se usa el sistema** (responde con esta documentación) o **sobre los datos** ("¿cuántas intervenciones hubo en mayo?", "¿qué instituciones no tienen facilitador?"): para eso escribe y corre consultas de solo lectura. El usuario ve solo la respuesta, nunca el SQL (15/10/2026, a pedido); el SQL queda en `IA_CONSULTAS`. Sabe qué pantalla está abierta ("¿cómo uso esta pantalla?"), recuerda la conversación hasta que se recarga o se sale, tiene sugerencias para empezar y un límite de preguntas por día. **No es una página del menú ni depende de Roles de páginas: lo ven todos los usuarios.** La IA corre en Oracle (Claude Haiku 5.5): ver [`backend/README.md`](backend/README.md) → *Asistente con IA* | — | `ia_asistente.sql` |
+| Sistema | **Manual del usuario** (22/12/2026, pantalla nueva, no viene de APEX): para qué sirve y cómo se usa cada pantalla, con pasos y consejos, agrupado por menú y con buscador. **Cada usuario ve solo las pantallas de su menú** (las que le da Roles de páginas), más Inicio y Mi cuenta. Es fija como Mi cuenta: no se da de alta en Crear páginas ni depende de permisos. El contenido está en `src/lib/manual-usuario.ts`, un objeto por ruta: **una pantalla nueva o un cambio de uso hay que contarlo ahí también**. Ícono `LifeBuoy`. **Manuales en PDF** (hoja oficio) en [`public/manuales/`](public/manuales/), publicados con el sitio (`/manuales/<archivo>.pdf`): `manual-postulacion-facilitadores.pdf` (22/12/2026) cubre Años Lectivos, Períodos de Postulación y Postulantes, con capturas de **datos ficticios** (sitio local con el backend simulado; nunca capturas con datos reales: el PDF queda en el repo y se publica con el sitio) | `/manual` | — |
 | Sistema | **Mi cuenta**: tema, color y cierre de sesión | `/account` | — |
 
 Los menús principales y los nombres de esta tabla son los que cargó `menu_paginas.sql`. Si se

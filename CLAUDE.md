@@ -45,6 +45,7 @@ introducir tecnologías nuevas sin justificarlo y pedir aprobación.
 - Una pantalla espera a tener `data`, no a que `isLoading` dé `false` (la caché se restaura).
 - En PL/SQL, ningún `BOOLEAN` dentro de un SQL: banderas `'S'`/`'N'`.
 - `src/routeTree.gen.ts` es generado. Los íconos de menú existentes no se tocan.
+- Pantalla nueva o cambio de uso: actualizar su entrada en `src/lib/manual-usuario.ts` (Manual del usuario).
 - Antes de diagnosticar "no funciona", verificar que el código esté desplegado.
 
 ## Validación

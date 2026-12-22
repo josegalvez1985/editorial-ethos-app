@@ -84,6 +84,7 @@ import {
   LayoutList,
   Leaf,
   Library,
+  LifeBuoy,
   Lightbulb,
   ListChecks,
   ListOrdered,
@@ -418,8 +419,19 @@ const CUENTA: ItemNav = {
   descripcion: "Sesión, tema y preferencias",
 };
 
+/**
+ * El Manual del usuario (`/manual`): lo ve cualquiera con sesión, y muestra solo
+ * las pantallas de su menú. Va antes de Mi cuenta, en Sistema.
+ */
+const MANUAL: ItemNav = {
+  to: "/manual",
+  label: "Manual del usuario",
+  icon: LifeBuoy,
+  descripcion: "Cómo se usa cada pantalla",
+};
+
 /** Rutas que no controla `ROLES_PAGINAS`. */
-export const RUTAS_LIBRES = [INICIO.to, CUENTA.to];
+export const RUTAS_LIBRES = [INICIO.to, MANUAL.to, CUENTA.to];
 
 /**
  * Las dos pantallas de administración (Roles de páginas y Crear páginas) van
@@ -536,13 +548,13 @@ export function armarMenu({ paginas, admin }: MiMenu): GrupoNav[] {
   return [
     { titulo: null, icon: null, items: [INICIO] },
     ...delMenu,
-    { titulo: "Sistema", icon: ICONOS_GRUPO.sistema, items: [CUENTA] },
+    { titulo: "Sistema", icon: ICONOS_GRUPO.sistema, items: [MANUAL, CUENTA] },
   ];
 }
 
 /** Los íconos que ya tienen dueño: un ícono elegido por nombre no los repite. */
 const ICONOS_CONOCIDOS: ReadonlySet<LucideIcon> = new Set([
-  ...[INICIO, CUENTA, PERMISOS, PAGINAS].map((i) => i.icon),
+  ...[INICIO, MANUAL, CUENTA, PERMISOS, PAGINAS].map((i) => i.icon),
   ...Object.values(ICONOS_MENU),
   ...Object.values(ICONOS_GRUPO),
 ]);

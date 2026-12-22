@@ -19,6 +19,7 @@ Fuente de verdad: `README.md` (secciones citadas). Esta skill es el resumen oper
 | Grilla tipo APEX (solo Pre-horarios y Postulaciones) | `components/grilla-editable.tsx` |
 | Excel / PDF | `boton-excel.tsx`, `lib/excel*.ts`, `lib/pdf-*.ts` |
 | Menú y descripciones | `lib/navegacion.ts` (`PANTALLAS`, `ICONOS_MENU`) |
+| Manual del usuario (`/manual`, en Sistema) | `lib/manual-usuario.ts`, un objeto por ruta |
 | Temas | `src/styles.css`, `lib/theme.tsx` |
 | Caché persistida | `lib/query-persist.ts` (`CACHE_BUSTER`) |
 
@@ -56,6 +57,8 @@ Fuente de verdad: `README.md` (secciones citadas). Esta skill es el resumen oper
   (patrón de la foto carnet: `backend/README.md` → *Cloudinary*).
 - Pantalla nueva: descripción en `PANTALLAS`; **el ícono de menú no se toca** (uno nuevo se
   propone y se agrega solo con el sí de Jose, como línea nueva al final).
+- Pantalla nueva o cambio en cómo se usa una: su entrada en `lib/manual-usuario.ts` (para qué
+  sirve, pasos, consejos), para el usuario final. Sin entrada no sale en el manual.
 
 ## Accesibilidad mínima
 

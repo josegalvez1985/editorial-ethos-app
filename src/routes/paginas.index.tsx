@@ -52,7 +52,7 @@ export const Route = createFileRoute("/paginas/")({
  * /permisos sí está en la tabla, como la página 2 de APEX (Roles de Usuarios):
  * esa fila se puede editar, pero ninguna otra puede tomar la ruta.
  */
-const RUTAS_FIJAS = [RUTA_PERMISOS, RUTA_PAGINAS, "/home", "/account"];
+const RUTAS_FIJAS = [RUTA_PERMISOS, RUTA_PAGINAS, "/home", "/account", "/manual"];
 
 /** Si la ruta es una pantalla que el sitio tiene. */
 const conocida = (ruta: string) => !!PANTALLAS[ruta] || RUTAS_FIJAS.includes(ruta);

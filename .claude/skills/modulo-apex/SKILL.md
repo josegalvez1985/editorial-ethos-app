@@ -56,6 +56,8 @@ Menú y permisos (los hace Jose en el sitio, no el código):
 
 Documentación (skill `documentar-cambios`):
 - [ ] Fila en *Los módulos de hoy* (`README.md`).
+- [ ] Entrada en el Manual del usuario (`src/lib/manual-usuario.ts`), escrita para el usuario
+      final (README → *Sumar un módulo*, paso 5).
 - [ ] Fila en la tabla de scripts + sección en `backend/README.md`.
 
 ## 4. Orden de publicación

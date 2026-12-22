@@ -9,7 +9,8 @@ description: Dónde y cómo se documenta cada tipo de cambio en este repo (READM
 
 | Cambio | Dónde |
 | --- | --- |
-| Módulo o pantalla nueva | `README.md` → *Los módulos de hoy* (una fila) |
+| Módulo o pantalla nueva | `README.md` → *Los módulos de hoy* (una fila) + su entrada en el Manual del usuario (`src/lib/manual-usuario.ts`) |
+| Cambio en cómo se usa una pantalla | Su entrada en `src/lib/manual-usuario.ts` (para el usuario final: sin tablas, SQL ni APEX) + su fila en *Los módulos de hoy* |
 | Script SQL nuevo | `backend/README.md` → tabla de scripts (qué trae, orden) + una sección con endpoints y decisiones |
 | Endpoint nuevo en un script existente | La sección del módulo en `backend/README.md` + el encabezado del `.sql` |
 | Regla de diseño o de UI | `README.md` → *Pantallas…*, *Marca y temas* o *Reportes…* |
